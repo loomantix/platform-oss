@@ -1,6 +1,6 @@
 # Copilot review instructions — platform-oss
 
-Reusable @loomantix/* infrastructure packages, published to public npm
+Reusable @loomantix/\* infrastructure packages, published to public npm
 under Apache 2.0:
 
 - @loomantix/mobile-crypto — at-rest AES-256-GCM helpers for React
@@ -18,15 +18,15 @@ Canonical docs: `README.md` (package overview + release model), `CONTRIBUTING.md
 
 ## Stack (do not suggest wrong-framework idioms)
 
-| Layer     | Tech                                                    |
-| --------- | ------------------------------------------------------- |
-| Language  | TypeScript 5.9 (strict, `noUncheckedIndexedAccess`)    |
-| Workspace | pnpm 10.29 with catalog mode                            |
-| Runtime   | Node.js (LTS pinned via `.nvmrc`)                       |
-| Build     | tsup (ESM)                                              |
-| Tests     | Vitest                                                  |
-| Publish   | `publish-<pkg>.yml` per package, OIDC + provenance      |
-| License   | Apache 2.0 + DCO sign-off                               |
+| Layer     | Tech                                                |
+| --------- | --------------------------------------------------- |
+| Language  | TypeScript 5.9 (strict, `noUncheckedIndexedAccess`) |
+| Workspace | pnpm 10.29 with catalog mode                        |
+| Runtime   | Node.js (LTS pinned via `.nvmrc`)                   |
+| Build     | tsup (ESM)                                          |
+| Tests     | Vitest                                              |
+| Publish   | `publish-<pkg>.yml` per package, OIDC + provenance  |
+| License   | Apache 2.0 + DCO sign-off                           |
 
 Common mistakes to flag:
 
