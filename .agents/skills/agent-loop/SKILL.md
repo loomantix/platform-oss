@@ -190,10 +190,11 @@ round's review hooks, so a Lean review past its two-round cap runs it as the
 convergence round instead of stopping. Any other round, and a resumed run, leaves
 it unset.
 
-GitHub moves a PR's head shortly after a push, not with it. After publishing a
-fresh-base merge, the wrapper reads the PR head up to five times, two seconds
-apart, before it stops as `uncertain-mutation`. Any other change to the PR stops
-it at once.
+GitHub moves a PR's head shortly after a push, not with it, and its base with
+it. After publishing a fresh-base merge, the wrapper reads the PR head up to
+five times, two seconds apart, before it stops as `uncertain-mutation`. While
+the head lags, a PR base that is an ancestor of the base just merged is the same
+lag. Any other change to the PR stops it at once.
 
 The wrapper pins `GH_REPO` from the current checkout before any
 repository-scoped GitHub operation. Setup, worker, and validation hooks cannot
@@ -282,6 +283,13 @@ and never copies issue bodies, model logs, or findings into GitHub.
 4. Run the isolated setup hook.
 5. Run the worker and require a clean local commit.
 6. Integrate the fresh base, validate, push, and open a draft PR.
+   When the repository commits `.review/invariants.json`, run the shared
+   receipt check (`review-ledger.js invariants check`) at the draft head: the
+   merge base's command rules run, the `review-invariants:v1` report is posted,
+   and anything but a pass stops here with stop category `invariant-blocked`
+   before any hook runs. Fix the reported rule failures, or have the operator
+   approve a requested waiver (`invariants approve`, never run by an agent),
+   then resume; resuming a `draft-open` checkpoint checks again.
 7. Classify the reviewed range. A range with no review-significant file stops
    here: the draft PR is left for a human to read and merge, and no hook,
    checkpoint, or marker is spent on it.
@@ -296,7 +304,10 @@ and never copies issue bodies, model logs, or findings into GitHub.
     at Gemini. A non-fast-forward base move stops the loop.
 11. Re-attest unchanged issue requirements/readiness while excluding only the
     wrapper-captured PR from the open-PR addressed check, require every marked
-    review thread to contain a reply and be resolved, then mark the PR ready.
+    review thread to contain a reply and be resolved, re-run
+    `invariants check --ship` against the final head (stopping with
+    `invariant-blocked` and leaving the PR in draft if it fails or the target
+    contract drifted), then mark the PR ready.
 
 For an ordered contract-v3 allowlist, the wrapper also writes a private batch
 checkpoint containing the allowlist, cursor, per-issue status, and child run

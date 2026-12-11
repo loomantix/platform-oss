@@ -384,6 +384,13 @@ wrong engine identity and corrupt the ledger's roster, so it is not a workaround
 6. Fetch and merge the base, inspect the diff, validate, push, and open a draft PR
    titled with the worker's first commit subject (so a merge-commit consumer gets
    a conventional merge subject), falling back to `agent-loop: resolve #N`.
+   When the repository commits `.review/invariants.json`, run the shared
+   receipt check (`review-ledger.js invariants check`) at the draft head: the
+   merge base's command rules run, the `review-invariants:v1` report is posted,
+   and anything but a pass stops here with stop category `invariant-blocked`
+   before any hook runs. Fix the reported rule failures, or have the operator
+   approve a requested waiver (`invariants approve`, never run by an agent),
+   then resume; resuming a `draft-open` checkpoint checks again.
 7. Classify the reviewed range. A range with no review-significant file stops
    here with stop category `human-glance`: the draft PR is left for a human to
    read and merge, and no hook, checkpoint, or marker is spent on it.
@@ -395,8 +402,10 @@ wrong engine identity and corrupt the ledger's roster, so it is not a workaround
    `review_max_rounds` or the persisted active-execution budget and preserve the draft.
 10. Re-attest the exact issue contract and dependencies, excluding only the
     wrapper-captured PR from the addressed-by-open-PR check. Require a complete
-    clean round plus replies and resolutions on every marked thread, then mark
-    the PR ready.
+    clean round plus replies and resolutions on every marked thread, re-run
+    `invariants check --ship` against the final head (stopping with
+    `invariant-blocked` and leaving the PR in draft if it fails or the target
+    contract drifted), then mark the PR ready.
 
 Do not invoke `reviewit`, Copilot, or any GitHub-hosted AI reviewer, including
 hosted Gemini. This bans _hosted_ review, not the local `gemini` engine identity
@@ -510,10 +519,11 @@ round's review hooks, so a Lean review past its two-round cap runs it as the
 convergence round instead of stopping. Any other round, and a resumed run, leaves
 it unset.
 
-GitHub moves a PR's head shortly after a push, not with it. After publishing a
-fresh-base merge, the wrapper reads the PR head up to five times, two seconds
-apart, before it stops as `uncertain-mutation`. Any other change to the PR stops
-it at once.
+GitHub moves a PR's head shortly after a push, not with it, and its base with
+it. After publishing a fresh-base merge, the wrapper reads the PR head up to
+five times, two seconds apart, before it stops as `uncertain-mutation`. While
+the head lags, a PR base that is an ancestor of the base just merged is the same
+lag. Any other change to the PR stops it at once.
 
 ### Parking a failed batch issue
 
@@ -595,7 +605,7 @@ Every stop names a category from a fixed list: `no-result/hook-ended-early`,
 `worker-failed`, `setup-failed`, `merge-conflict`, `publication-diff`,
 `base-diverged`, `dependency-blocked`, `issue-changed`, `checkpoint-failed`,
 `uncertain-mutation`, `child-resume-failed`, `batch-incomplete`,
-`human-glance`, `interrupted`, or `internal-error`. A stop that follows a hook carries that
+`human-glance`, `invariant-blocked`, `interrupted`, or `internal-error`. A stop that follows a hook carries that
 hook's phase and the path of its log (`hookLog`), never the output itself.
 A `recovered` event has `kind` `stranded-review-commits` with the rescue `ref`,
 `result-finalization` with the `round` and `engine` of the finalized pass,
